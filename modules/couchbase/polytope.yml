@@ -1,0 +1,28 @@
+tools:
+  couchbase:
+    info: |
+      Runs a Couchbase database server in dev mode.
+      Uses the persistent volume `couchbase-data`.
+      Exposes the Couchbase ports within the job.
+      Default admin user: Administrator, password: password
+    run:
+      - tool: polytope/container
+        args:
+          image: couchbase:enterprise-7.6.0
+          id: couchbase
+          restart:
+            policy: on-failure
+          services:
+            - id: couchbase
+              ports:
+                - {label: web-console, protocol: http, port: 8091, expose-as: 8091}
+                - {label: api, protocol: http, port: 8092, expose-as: 8092}
+                - {label: query, protocol: http, port: 8093, expose-as: 8093}
+                - {label: search, protocol: http, port: 8094, expose-as: 8094}
+                - {label: analytics, protocol: http, port: 8095, expose-as: 8095}
+                - {label: eventing, protocol: http, port: 8096, expose-as: 8096}
+                - {label: client, protocol: tcp, port: 11210, expose-as: 11210}
+          mounts:
+            - path: /opt/couchbase/var
+              source: {type: volume, scope: project, id: couchbase-data}
+          create: when-missing

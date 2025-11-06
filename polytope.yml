@@ -1,0 +1,16 @@
+include:
+  - repo: gh:bluetext-io/bluetext
+  - modules/api
+  - modules/frontend
+  - modules/temporal
+  - modules/postgres
+  - modules/couchbase
+tools:
+  default:
+    run:
+      - tool: "postgres"
+      - tool: "couchbase"
+      - tool: "temporal"
+      - tool: "temporal-ui"
+      - tool: "api"
+      - tool: "frontend"
