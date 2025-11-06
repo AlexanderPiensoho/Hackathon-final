@@ -69,31 +69,31 @@ class IssueResolutionWorkflow:
             
             resolution_options = [
                 {
-                    "id": "express",
-                    "title": "Express Customs Processing",
-                    "description": "Pay for expedited customs review to resolve within 24 hours",
+                    "id": "pay_extra",
+                    "title": "Pay Extra for Faster Handling",
+                    "description": "Pay additional fees for expedited customs processing and faster resolution",
                     "cost": 500.0,
                     "currency": "EUR",
                     "estimated_time": "24 hours",
                     "processing_delay_seconds": 10  # Simulated processing time
                 },
                 {
-                    "id": "standard",
-                    "title": "Standard Resolution",
-                    "description": "Follow standard customs procedures and wait for review",
+                    "id": "wait_customs",
+                    "title": "Wait for Customs to Handle",
+                    "description": "Allow customs to process the issue through standard procedures",
                     "cost": 0.0,
                     "currency": "EUR",
-                    "estimated_time": "3-5 business days",
+                    "estimated_time": "5-7 business days",
                     "processing_delay_seconds": 30  # Simulated processing time
                 },
                 {
-                    "id": "cancel",
-                    "title": "Cancel and Order from EU",
-                    "description": "Cancel this shipment and order replacement from EU supplier",
+                    "id": "call_customs",
+                    "title": "Call Customs",
+                    "description": "Contact customs authorities directly to resolve the issue",
                     "cost": 0.0,
                     "currency": "EUR",
-                    "estimated_time": "Immediate cancellation",
-                    "processing_delay_seconds": 5  # Simulated processing time
+                    "estimated_time": "1-3 business days",
+                    "processing_delay_seconds": 15  # Simulated processing time
                 }
             ]
             

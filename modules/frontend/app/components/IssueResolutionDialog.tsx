@@ -71,6 +71,21 @@ export function IssueResolutionDialog({
     }
   };
 
+  const handleAcceptOption = async (optionId: string) => {
+    setSelectedOption(optionId);
+    setIsSubmitting(true);
+    try {
+      await onResolve(optionId);
+      onOpenChange(false);
+      setSelectedOption("");
+    } catch (error) {
+      console.error("Failed to resolve issue:", error);
+      // Error handling could be improved with toast notifications
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const formatTime = (milliseconds: number) => {
     const totalSeconds = Math.floor(milliseconds / 1000);
     const minutes = Math.floor(totalSeconds / 60);
@@ -157,58 +172,72 @@ export function IssueResolutionDialog({
             <Label className="text-base font-semibold">
               Select Resolution Option
             </Label>
-            <RadioGroup
-              value={selectedOption}
-              onValueChange={setSelectedOption}
-              className="mt-4 space-y-3"
-            >
+            <div className="mt-4 space-y-3">
               {issue.resolution_options.map((option) => (
                 <Card
                   key={option.id}
                   className={cn(
-                    "cursor-pointer transition-all hover:border-blue-300 hover:shadow-md",
+                    "transition-all hover:border-blue-300 hover:shadow-md",
                     selectedOption === option.id &&
                       "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
                   )}
-                  onClick={() => setSelectedOption(option.id)}
                 >
                   <div className="flex items-start gap-4 p-4">
-                    <RadioGroupItem
-                      value={option.id}
-                      id={option.id}
-                      className="mt-1"
-                    />
-                    <div className="flex-1 space-y-2">
-                      <Label
-                        htmlFor={option.id}
-                        className="cursor-pointer text-base font-semibold"
-                      >
-                        {option.title}
-                      </Label>
-                      <p className="text-sm text-gray-600">
-                        {option.description}
-                      </p>
-                      <div className="flex gap-4 text-sm">
-                        {option.cost !== undefined && option.cost !== null && (
-                          <div className="flex items-center gap-1 text-gray-700">
-                            <DollarSign className="h-4 w-4" />
-                            <span className="font-medium">
-                              ${option.cost.toLocaleString()}
-                            </span>
+                    <RadioGroup
+                      value={selectedOption}
+                      onValueChange={setSelectedOption}
+                      className="flex-1"
+                    >
+                      <div className="flex items-start gap-4 flex-1">
+                        <RadioGroupItem
+                          value={option.id}
+                          id={option.id}
+                          className="mt-1"
+                        />
+                        <div className="flex-1 space-y-2">
+                          <Label
+                            htmlFor={option.id}
+                            className="cursor-pointer text-base font-semibold"
+                          >
+                            {option.title}
+                          </Label>
+                          <p className="text-sm text-gray-600">
+                            {option.description}
+                          </p>
+                          <div className="flex gap-4 text-sm">
+                            {option.cost !== undefined && option.cost !== null && (
+                              <div className="flex items-center gap-1 text-gray-700">
+                                <DollarSign className="h-4 w-4" />
+                                <span className="font-medium">
+                                  ${option.cost.toLocaleString()}
+                                </span>
+                              </div>
+                            )}
+                            {option.estimated_time && (
+                              <div className="flex items-center gap-1 text-gray-700">
+                                <Clock className="h-4 w-4" />
+                                <span>{option.estimated_time}</span>
+                              </div>
+                            )}
                           </div>
-                        )}
-                        {option.estimated_time && (
-                          <div className="flex items-center gap-1 text-gray-700">
-                            <Clock className="h-4 w-4" />
-                            <span>{option.estimated_time}</span>
-                          </div>
-                        )}
+                        </div>
                       </div>
-                    </div>
+                    </RadioGroup>
+                    <Button
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAcceptOption(option.id);
+                      }}
+                      disabled={isSubmitting || timeRemaining === 0}
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                    >
+                      {isSubmitting && selectedOption === option.id ? "Accepting..." : "Accept"}
+                    </Button>
                   </div>
                 </Card>
               ))}
-            </RadioGroup>
+            </div>
           </div>
         </div>
 

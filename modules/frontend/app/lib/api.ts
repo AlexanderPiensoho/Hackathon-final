@@ -284,12 +284,25 @@ export function useSSEConnection(
 }
 
 /**
+ * Workflow API
+ */
+export const workflowApi = {
+  /**
+   * Get workflow status for a shipment
+   */
+  getStatus: async (shipmentId: string): Promise<WorkflowStatus> => {
+    return apiFetch<WorkflowStatus>(`/shipments/${shipmentId}/workflow/status`);
+  },
+};
+
+/**
  * Export all API endpoints
  */
 export const api = {
   dashboard: dashboardApi,
   shipments: shipmentsApi,
   issues: issuesApi,
+  workflow: workflowApi,
 };
 
 export default api;

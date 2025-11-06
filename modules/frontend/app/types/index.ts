@@ -160,7 +160,7 @@ export interface SSEUpdateEvent {
 // Workflow Status types
 export interface WorkflowStatus {
   stage: string;
-  status: "running" | "retrying" | "completed" | "failed" | "needs_human_intervention";
+  status: "running" | "paused" | "retrying" | "completed" | "failed" | "needs_human_intervention" | "not_started";
   retry_count: number;
   workflow_type: string;
 }

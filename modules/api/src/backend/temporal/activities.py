@@ -440,29 +440,29 @@ async def customs_processing(shipment_id: str) -> Dict[str, Any]:
             issue = Issue(
                 shipment_id=UUID(shipment_id),
                 type=IssueType.customs_hold,
-                description="Documentation discrepancy detected during customs inspection. Additional verification required.",
+                description="Customs processing issue detected. Documentation discrepancy requires resolution.",
                 status=IssueStatus.pending,
                 resolution_options=[
                     ResolutionOption(
-                        id="expedite",
-                        title="Expedited Processing",
-                        description="Pay for expedited customs review to resolve within 24 hours",
+                        id="pay_extra",
+                        title="Pay Extra for Faster Handling",
+                        description="Pay additional fees for expedited customs processing and faster resolution",
                         cost=500.0,
                         estimated_time="24 hours"
                     ),
                     ResolutionOption(
-                        id="standard",
-                        title="Standard Resolution",
-                        description="Follow standard customs procedures and wait for review",
+                        id="wait_customs",
+                        title="Wait for Customs to Handle",
+                        description="Allow customs to process the issue through standard procedures",
                         cost=0.0,
-                        estimated_time="3-5 business days"
+                        estimated_time="5-7 business days"
                     ),
                     ResolutionOption(
-                        id="broker",
-                        title="Customs Broker Assistance",
-                        description="Hire a customs broker to expedite documentation review",
-                        cost=350.0,
-                        estimated_time="48 hours"
+                        id="call_customs",
+                        title="Call Customs",
+                        description="Contact customs authorities directly to resolve the issue",
+                        cost=0.0,
+                        estimated_time="1-3 business days"
                     )
                 ]
             )

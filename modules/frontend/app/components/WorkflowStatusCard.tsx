@@ -7,13 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/com
 import { Badge } from "~/components/ui/badge";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import type { WorkflowStatus } from "~/types";
-import { 
-  CheckCircle2, 
-  Circle, 
-  AlertCircle, 
-  Loader2, 
+import {
+  CheckCircle2,
+  Circle,
+  AlertCircle,
+  Loader2,
   RefreshCw,
-  AlertTriangle
+  AlertTriangle,
+  Pause
 } from "lucide-react";
 
 interface WorkflowStatusCardProps {
@@ -32,14 +33,16 @@ const WORKFLOW_STAGES = [
 ];
 
 const getStatusIcon = (
-  stageId: string, 
-  currentStage: string, 
+  stageId: string,
+  currentStage: string,
   status: WorkflowStatus["status"]
 ) => {
   if (stageId === currentStage) {
     switch (status) {
       case "running":
         return <Loader2 className="h-5 w-5 text-blue-500 animate-spin" />;
+      case "paused":
+        return <Pause className="h-5 w-5 text-yellow-500" />;
       case "retrying":
         return <RefreshCw className="h-5 w-5 text-yellow-500 animate-pulse" />;
       case "completed":
@@ -68,6 +71,8 @@ const getStatusBadge = (status: WorkflowStatus["status"]) => {
   switch (status) {
     case "running":
       return <Badge variant="default" className="bg-blue-500">Running</Badge>;
+    case "paused":
+      return <Badge variant="default" className="bg-yellow-500">Paused</Badge>;
     case "retrying":
       return <Badge variant="default" className="bg-yellow-500">Retrying</Badge>;
     case "completed":
@@ -76,6 +81,8 @@ const getStatusBadge = (status: WorkflowStatus["status"]) => {
       return <Badge variant="destructive">Failed</Badge>;
     case "needs_human_intervention":
       return <Badge variant="default" className="bg-orange-500">Needs Intervention</Badge>;
+    case "not_started":
+      return <Badge variant="secondary">Not Started</Badge>;
     default:
       return <Badge variant="secondary">Unknown</Badge>;
   }
