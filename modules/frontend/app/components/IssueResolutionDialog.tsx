@@ -223,6 +223,9 @@ export function IssueResolutionDialog({
           <Button
             onClick={handleSubmit}
             disabled={!selectedOption || isSubmitting || timeRemaining === 0}
+            className={cn(
+              selectedOption && !isSubmitting && timeRemaining > 0 && "animate-pulse"
+            )}
           >
             {isSubmitting ? "Submitting..." : "Confirm Resolution"}
           </Button>

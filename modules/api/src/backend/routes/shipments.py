@@ -79,6 +79,54 @@ async def create_demo_shipment(request: Request):
     return await create_shipment(request, demo_shipment_request)
 
 
+@router.post("/demo-with-issue", response_model=ShipmentResponse, status_code=201)
+async def create_demo_shipment_with_issue(request: Request):
+    """
+    Create a demo shipment that will GUARANTEED encounter a customs issue for testing.
+    This shipment will pause the workflow and wait for human approval.
+    """
+    import random
+    import os
+    from datetime import timedelta
+    
+    # Temporarily force issues to occur (save old value)
+    old_probability = os.getenv("ISSUE_INJECTION_PROBABILITY", "0.5")
+    
+    # Set to 100% probability for this shipment
+    os.environ["ISSUE_INJECTION_PROBABILITY"] = "1.0"
+    
+    try:
+        # Generate random demo data
+        demo_tracking_number = f"ISSUE-{random.randint(10000, 99999)}"
+        
+        demo_shipment_request = CreateShipmentRequest(
+            tracking_number=demo_tracking_number,
+            supplier=SupplierInfo(
+                name="ProblematicSupplier Inc",
+                location="Shenzhen, China",
+                contact="issues@problematic.com"
+            ),
+            destination=DestinationInfo(
+                country="Sweden",
+                city="Stockholm",
+                address="Kungsgatan 1, Stockholm 111 43"
+            ),
+            current_location="Shenzhen, China",
+            estimated_delivery=datetime.utcnow() + timedelta(days=10)
+        )
+        
+        logger.info(f"Creating demo shipment with GUARANTEED customs issue: {demo_tracking_number}")
+        
+        # Use the regular create shipment logic
+        result = await create_shipment(request, demo_shipment_request)
+        
+        return result
+        
+    finally:
+        # Restore the original probability
+        os.environ["ISSUE_INJECTION_PROBABILITY"] = old_probability
+
+
 @router.post("", response_model=ShipmentResponse, status_code=201)
 async def create_shipment(request: Request, shipment_request: CreateShipmentRequest):
     """

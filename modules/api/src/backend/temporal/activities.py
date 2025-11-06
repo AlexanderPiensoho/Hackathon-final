@@ -5,6 +5,7 @@ Each activity updates the shipment status, creates events, and simulates process
 
 import asyncio
 import random
+import os
 from datetime import datetime
 from typing import Dict, Any
 from uuid import UUID, uuid4
@@ -19,6 +20,17 @@ from backend.utils.log import get_logger
 from backend.utils.event_broadcaster import get_event_broadcaster
 
 logger = get_logger(__name__)
+
+# Fast-forward mode for demo - reduces wait times by 90%
+FAST_FORWARD_MODE = os.getenv("FAST_FORWARD_MODE", "false").lower() == "true"
+FAST_FORWARD_MULTIPLIER = 0.1 if FAST_FORWARD_MODE else 1.0
+
+# Issue injection probability (0.5 = 50% chance)
+ISSUE_INJECTION_PROBABILITY = float(os.getenv("ISSUE_INJECTION_PROBABILITY", "0.5"))
+
+def get_sleep_time(base_seconds: int) -> int:
+    """Calculate sleep time based on fast-forward mode."""
+    return int(base_seconds * FAST_FORWARD_MULTIPLIER)
 
 
 @activity.defn(name="pickup_from_supplier")
@@ -39,7 +51,7 @@ async def pickup_from_supplier(shipment_id: str) -> Dict[str, Any]:
     
     try:
         # Simulate processing time
-        await asyncio.sleep(10)
+        await asyncio.sleep(get_sleep_time(10))
         
         # Get the shipment
         shipment = shipment_repo.get_shipment(shipment_id)
@@ -54,11 +66,17 @@ async def pickup_from_supplier(shipment_id: str) -> Dict[str, Any]:
             location=current_location
         )
         
+        # Ensure all timeline entries are properly serialized as dicts
+        existing_timeline = [
+            entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+            for entry in shipment.timeline
+        ]
+        
         # Update the shipment
         updates = {
             "current_location": current_location,
             "status": Status.in_transit.value,
-            "timeline": shipment.timeline + [timeline_entry.model_dump(mode='json')]
+            "timeline": existing_timeline + [timeline_entry.model_dump(mode='json')]
         }
         shipment_repo.update_shipment(shipment_id, updates)
         
@@ -107,7 +125,7 @@ async def transit_to_port(shipment_id: str) -> Dict[str, Any]:
     
     try:
         # Simulate processing time
-        await asyncio.sleep(20)
+        await asyncio.sleep(get_sleep_time(20))
         
         # Get the shipment
         shipment = shipment_repo.get_shipment(shipment_id)
@@ -122,10 +140,16 @@ async def transit_to_port(shipment_id: str) -> Dict[str, Any]:
             location=current_location
         )
         
+        # Ensure all timeline entries are properly serialized as dicts
+        existing_timeline = [
+            entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+            for entry in shipment.timeline
+        ]
+        
         # Update the shipment
         updates = {
             "current_location": current_location,
-            "timeline": shipment.timeline + [timeline_entry.model_dump(mode='json')]
+            "timeline": existing_timeline + [timeline_entry.model_dump(mode='json')]
         }
         shipment_repo.update_shipment(shipment_id, updates)
         
@@ -174,7 +198,7 @@ async def departure_from_china(shipment_id: str) -> Dict[str, Any]:
     
     try:
         # Simulate processing time
-        await asyncio.sleep(15)
+        await asyncio.sleep(get_sleep_time(15))
         
         # Get the shipment
         shipment = shipment_repo.get_shipment(shipment_id)
@@ -189,10 +213,16 @@ async def departure_from_china(shipment_id: str) -> Dict[str, Any]:
             location=current_location
         )
         
+        # Ensure all timeline entries are properly serialized as dicts
+        existing_timeline = [
+            entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+            for entry in shipment.timeline
+        ]
+        
         # Update the shipment
         updates = {
             "current_location": current_location,
-            "timeline": shipment.timeline + [timeline_entry.model_dump(mode='json')]
+            "timeline": existing_timeline + [timeline_entry.model_dump(mode='json')]
         }
         shipment_repo.update_shipment(shipment_id, updates)
         
@@ -241,7 +271,7 @@ async def in_transit_to_sweden(shipment_id: str) -> Dict[str, Any]:
     
     try:
         # Simulate processing time
-        await asyncio.sleep(30)
+        await asyncio.sleep(get_sleep_time(30))
         
         # Get the shipment
         shipment = shipment_repo.get_shipment(shipment_id)
@@ -256,10 +286,16 @@ async def in_transit_to_sweden(shipment_id: str) -> Dict[str, Any]:
             location=current_location
         )
         
+        # Ensure all timeline entries are properly serialized as dicts
+        existing_timeline = [
+            entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+            for entry in shipment.timeline
+        ]
+        
         # Update the shipment
         updates = {
             "current_location": current_location,
-            "timeline": shipment.timeline + [timeline_entry.model_dump(mode='json')]
+            "timeline": existing_timeline + [timeline_entry.model_dump(mode='json')]
         }
         shipment_repo.update_shipment(shipment_id, updates)
         
@@ -308,7 +344,7 @@ async def arrival_in_sweden(shipment_id: str) -> Dict[str, Any]:
     
     try:
         # Simulate processing time
-        await asyncio.sleep(15)
+        await asyncio.sleep(get_sleep_time(15))
         
         # Get the shipment
         shipment = shipment_repo.get_shipment(shipment_id)
@@ -323,11 +359,17 @@ async def arrival_in_sweden(shipment_id: str) -> Dict[str, Any]:
             location=current_location
         )
         
+        # Ensure all timeline entries are properly serialized as dicts
+        existing_timeline = [
+            entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+            for entry in shipment.timeline
+        ]
+        
         # Update the shipment
         updates = {
             "current_location": current_location,
             "customs_status": CustomsStatus.pending.value,
-            "timeline": shipment.timeline + [timeline_entry.model_dump(mode='json')]
+            "timeline": existing_timeline + [timeline_entry.model_dump(mode='json')]
         }
         shipment_repo.update_shipment(shipment_id, updates)
         
@@ -378,15 +420,15 @@ async def customs_processing(shipment_id: str) -> Dict[str, Any]:
     
     try:
         # Simulate processing time
-        await asyncio.sleep(30)
+        await asyncio.sleep(get_sleep_time(30))
         
         # Get the shipment
         shipment = shipment_repo.get_shipment(shipment_id)
         if not shipment:
             raise ValueError(f"Shipment {shipment_id} not found")
         
-        # 50% chance to inject an issue
-        has_issue = random.random() < 0.5
+        # Configurable chance to inject an issue
+        has_issue = random.random() < ISSUE_INJECTION_PROBABILITY
         issue_id = None
         customs_status = CustomsStatus.cleared.value
         
@@ -453,18 +495,24 @@ async def customs_processing(shipment_id: str) -> Dict[str, Any]:
                 logger.error(f"Failed to start issue resolution workflow: {e}")
                 # Continue anyway - issue is created, workflow can be started manually
             
+            # Ensure all timeline entries are properly serialized as dicts
+            existing_timeline = [
+                entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+                for entry in shipment.timeline
+            ]
+            
             # Update shipment with issue flag
             updates = {
                 "customs_status": customs_status,
                 "has_issues": True,
                 "status": Status.delayed.value,
                 "current_location": "Customs - Gothenburg Port, Sweden",
-                "timeline": shipment.timeline + [
+                "timeline": existing_timeline + [
                     TimelineEvent(
                         stage="Customs hold",
                         timestamp=datetime.utcnow(),
                         location="Customs - Gothenburg Port, Sweden"
-                    ).model_dump()
+                    ).model_dump(mode='json')
                 ]
             }
             
@@ -480,16 +528,22 @@ async def customs_processing(shipment_id: str) -> Dict[str, Any]:
                 }
             )
         else:
+            # Ensure all timeline entries are properly serialized as dicts
+            existing_timeline = [
+                entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+                for entry in shipment.timeline
+            ]
+            
             # No issue - cleared customs
             updates = {
                 "customs_status": customs_status,
                 "current_location": "Cleared Customs - Gothenburg Port, Sweden",
-                "timeline": shipment.timeline + [
+                "timeline": existing_timeline + [
                     TimelineEvent(
                         stage="Customs cleared",
                         timestamp=datetime.utcnow(),
                         location="Cleared Customs - Gothenburg Port, Sweden"
-                    ).model_dump()
+                    ).model_dump(mode='json')
                 ]
             }
             
@@ -546,7 +600,7 @@ async def final_delivery(shipment_id: str) -> Dict[str, Any]:
     
     try:
         # Simulate processing time
-        await asyncio.sleep(20)
+        await asyncio.sleep(get_sleep_time(20))
         
         # Get the shipment
         shipment = shipment_repo.get_shipment(shipment_id)
@@ -561,11 +615,17 @@ async def final_delivery(shipment_id: str) -> Dict[str, Any]:
             location=destination_location
         )
         
+        # Ensure all timeline entries are properly serialized as dicts
+        existing_timeline = [
+            entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+            for entry in shipment.timeline
+        ]
+        
         # Update the shipment
         updates = {
             "current_location": destination_location,
             "status": Status.delivered.value,
-            "timeline": shipment.timeline + [timeline_entry.model_dump(mode='json')]
+            "timeline": existing_timeline + [timeline_entry.model_dump(mode='json')]
         }
         shipment_repo.update_shipment(shipment_id, updates)
         
@@ -735,16 +795,22 @@ async def create_human_intervention_issue(
         shipment = shipment_repo.get_shipment(shipment_id)
         
         if shipment:
+            # Ensure all timeline entries are properly serialized as dicts
+            existing_timeline = [
+                entry.model_dump(mode='json') if isinstance(entry, TimelineEvent) else entry
+                for entry in shipment.timeline
+            ]
+            
+            new_timeline_entry = TimelineEvent(
+                stage=f"Escalated - {stage}",
+                timestamp=datetime.utcnow(),
+                location=shipment.current_location
+            ).model_dump(mode='json')
+            
             updates = {
                 "has_issues": True,
                 "status": Status.delayed.value,
-                "timeline": shipment.timeline + [
-                    TimelineEvent(
-                        stage=f"Escalated - {stage}",
-                        timestamp=datetime.utcnow(),
-                        location=shipment.current_location
-                    ).model_dump()
-                ]
+                "timeline": existing_timeline + [new_timeline_entry]
             }
             shipment_repo.update_shipment(shipment_id, updates)
         

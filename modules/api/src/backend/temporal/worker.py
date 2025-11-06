@@ -26,6 +26,8 @@ from backend.temporal.activities import (
     arrival_in_sweden,
     customs_processing,
     final_delivery,
+    emit_workflow_status,
+    create_human_intervention_issue,
 )
 
 logger = get_logger(__name__)
@@ -72,6 +74,8 @@ class TemporalWorker:
                 arrival_in_sweden,
                 customs_processing,
                 final_delivery,
+                emit_workflow_status,
+                create_human_intervention_issue,
             ],
         )
         

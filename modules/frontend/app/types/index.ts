@@ -69,6 +69,7 @@ export interface Shipment {
   has_issues: boolean;
   created_at: string;
   estimated_delivery?: string;
+  workflow_id?: string;
 }
 
 export interface Issue {

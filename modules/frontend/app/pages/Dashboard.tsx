@@ -4,12 +4,15 @@ import { Button } from "../components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { StatCard } from "../components/StatCard";
 import { ShipmentTable } from "../components/ShipmentTable";
+import { Badge } from "../components/ui/badge";
 import { 
   Package, 
   Truck, 
   AlertTriangle, 
   CheckCircle, 
-  Plus 
+  Plus,
+  Zap,
+  ExternalLink
 } from "lucide-react";
 import { api } from "../lib/api";
 import type { Status, CreateShipmentRequest } from "../types";
@@ -19,8 +22,75 @@ type FilterTab = "all" | "in_transit" | "issues" | "delivered";
 
 export default function Dashboard() {
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
+  const [fastForwardMode, setFastForwardMode] = useState(false);
   const queryClient = useQueryClient();
   const previousPendingIssuesRef = useRef<number | null>(null);
+  const previousDeliveredRef = useRef<number | null>(null);
+
+  // Handle keyboard shortcuts
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      // Only trigger if not in input field
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      switch (e.key.toLowerCase()) {
+        case '1':
+          setActiveFilter("all");
+          break;
+        case '2':
+          setActiveFilter("in_transit");
+          break;
+        case '3':
+          setActiveFilter("issues");
+          break;
+        case '4':
+          setActiveFilter("delivered");
+          break;
+        case 'n':
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            handleCreateDemoShipment();
+          }
+          break;
+        case 'f':
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            setFastForwardMode(!fastForwardMode);
+            toast.info(`Fast Forward Mode ${!fastForwardMode ? "Enabled" : "Disabled"}`);
+          }
+          break;
+        case 't':
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            window.open('http://localhost:8233', '_blank');
+          }
+          break;
+        case '?':
+          showKeyboardShortcuts();
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [fastForwardMode]);
+
+  const showKeyboardShortcuts = () => {
+    toast.info("Keyboard Shortcuts", {
+      description: (
+        <div className="text-sm space-y-1 mt-2">
+          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">1-4</kbd> Switch tabs</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">Cmd/Ctrl+N</kbd> New shipment</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">Cmd/Ctrl+F</kbd> Toggle fast-forward</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">Cmd/Ctrl+T</kbd> Open Temporal UI</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">?</kbd> Show shortcuts</div>
+        </div>
+      ),
+      duration: 10000,
+    });
+  };
 
   // Fetch dashboard stats
   const { data: stats, isLoading: statsLoading } = useQuery({
@@ -29,7 +99,24 @@ export default function Dashboard() {
     refetchInterval: 5000, // Refresh every 5 seconds for real-time updates
   });
 
-  // Monitor for new issues and show notifications
+  // Monitor for new deliveries and show notification
+  useEffect(() => {
+    if (stats?.delivered !== undefined) {
+      if (
+        previousDeliveredRef.current !== null &&
+        stats.delivered > previousDeliveredRef.current
+      ) {
+        toast.success("🎉 Shipment Delivered!", {
+          description: "A shipment has been successfully delivered!",
+          icon: <CheckCircle className="h-5 w-5" />,
+          duration: 5000,
+        });
+      }
+      previousDeliveredRef.current = stats.delivered;
+    }
+  }, [stats?.delivered]);
+
+  // Monitor for new issues and show notifications with sound/visual alerts
   useEffect(() => {
     if (stats?.pending_issues !== undefined) {
       // Only show notification if we have a previous value and the count increased
@@ -38,13 +125,34 @@ export default function Dashboard() {
         stats.pending_issues > previousPendingIssuesRef.current
       ) {
         const newIssuesCount = stats.pending_issues - previousPendingIssuesRef.current;
-        toast.error("New Issue Detected!", {
+        
+        // Play alert sound (browser beep)
+        if (typeof window !== 'undefined' && window.AudioContext) {
+          const audioContext = new AudioContext();
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+          
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          
+          oscillator.frequency.value = 800;
+          oscillator.type = 'sine';
+          
+          gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+          
+          oscillator.start(audioContext.currentTime);
+          oscillator.stop(audioContext.currentTime + 0.5);
+        }
+        
+        toast.error("⚠️ New Issue Detected!", {
           description: `${newIssuesCount} ${newIssuesCount === 1 ? "issue" : "issues"} requiring attention`,
-          icon: <AlertTriangle className="h-5 w-5" />,
+          icon: <AlertTriangle className="h-5 w-5 animate-pulse" />,
           action: {
             label: "View Issues",
             onClick: () => setActiveFilter("issues"),
           },
+          duration: 8000,
         });
       }
       // Update the previous count
@@ -83,7 +191,15 @@ export default function Dashboard() {
       queryClient.invalidateQueries({ queryKey: ["dashboard-stats"] });
       
       toast.success("Demo Shipment Created", {
-        description: `Tracking: ${newShipment.tracking_number}`,
+        description: (
+          <div className="space-y-1">
+            <div>Tracking: <strong>{newShipment.tracking_number}</strong></div>
+            <div className="text-xs text-muted-foreground">
+              Workflow ID: {newShipment.workflow_id || 'N/A'}
+            </div>
+          </div>
+        ),
+        duration: 5000,
       });
     },
     onError: (error) => {
@@ -135,14 +251,68 @@ export default function Dashboard() {
             Monitor and manage your shipments in real-time
           </p>
         </div>
-        <Button 
-          onClick={handleCreateDemoShipment}
-          disabled={createShipmentMutation.isPending}
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          {createShipmentMutation.isPending ? "Creating..." : "Create Demo Shipment"}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant={fastForwardMode ? "default" : "outline"}
+            size="sm"
+            onClick={() => {
+              setFastForwardMode(!fastForwardMode);
+              toast.info(`Fast Forward Mode ${!fastForwardMode ? "Enabled ⚡" : "Disabled"}`, {
+                description: !fastForwardMode ? "Activities will complete faster for demo" : "Activities will run at normal speed",
+              });
+            }}
+            title="Toggle Fast Forward Mode (Ctrl/Cmd+F)"
+          >
+            <Zap className={`h-4 w-4 mr-2 ${fastForwardMode ? 'animate-pulse' : ''}`} />
+            {fastForwardMode ? "Fast Forward ON" : "Fast Forward OFF"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.open('http://localhost:8233', '_blank')}
+            title="Open Temporal UI (Ctrl/Cmd+T)"
+          >
+            <ExternalLink className="h-4 w-4 mr-2" />
+            Temporal UI
+          </Button>
+          <Button 
+            onClick={handleCreateDemoShipment}
+            disabled={createShipmentMutation.isPending}
+            title="Create Demo Shipment (Ctrl/Cmd+N)"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            {createShipmentMutation.isPending ? "Creating..." : "Create Demo Shipment"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={showKeyboardShortcuts}
+            title="Show Keyboard Shortcuts"
+          >
+            <span className="text-lg">?</span>
+          </Button>
+        </div>
       </div>
+
+      {/* Fast Forward Mode Banner */}
+      {fastForwardMode && (
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+          <div className="flex items-center gap-2">
+            <Zap className="h-5 w-5 text-yellow-600 animate-pulse" />
+            <div className="flex-1">
+              <p className="text-sm font-medium text-yellow-900">
+                Fast Forward Mode Active
+              </p>
+              <p className="text-xs text-yellow-700 mt-1">
+                New shipments will complete activities in ~10% of normal time for quick demo testing
+              </p>
+            </div>
+            <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">
+              Demo Mode
+            </Badge>
+          </div>
+        </div>
+      )}
 
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -180,10 +350,22 @@ export default function Dashboard() {
       <div className="space-y-4">
         <Tabs value={activeFilter} onValueChange={(value) => setActiveFilter(value as FilterTab)}>
           <TabsList>
-            <TabsTrigger value="all">All Shipments</TabsTrigger>
-            <TabsTrigger value="in_transit">In Transit</TabsTrigger>
-            <TabsTrigger value="issues">Issues</TabsTrigger>
-            <TabsTrigger value="delivered">Delivered</TabsTrigger>
+            <TabsTrigger value="all">
+              All Shipments
+              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 rounded">1</kbd>
+            </TabsTrigger>
+            <TabsTrigger value="in_transit">
+              In Transit
+              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 rounded">2</kbd>
+            </TabsTrigger>
+            <TabsTrigger value="issues">
+              Issues
+              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 rounded">3</kbd>
+            </TabsTrigger>
+            <TabsTrigger value="delivered">
+              Delivered
+              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 rounded">4</kbd>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value={activeFilter} className="mt-4">

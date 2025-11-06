@@ -51,6 +51,10 @@ tools:
             - { name: TEMPORAL_PORT, value: 7233 }
             - { name: TEMPORAL_NAMESPACE, value: default }
             - { name: TEMPORAL_TASK_QUEUE, value: main-task-queue }
+
+            # Workflow configuration
+            - { name: FAST_FORWARD_MODE, value: 'true' }
+            - { name: ISSUE_INJECTION_PROBABILITY, value: '0.8' }
           mounts:
             - { path: /root/.cache/, source: { type: volume, scope: project, id: api-dependency-cache } }
             - { path: /lib/py, source: { type: repo, path: /lib/py, repo: "#pt-clj pt/module-project-ref" } }

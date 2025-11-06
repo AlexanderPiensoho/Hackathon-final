@@ -445,8 +445,8 @@ class ShipmentTrackingWorkflow:
                         )
                         return None
                 
-                # Wait before retry (exponential backoff handled by retry policy)
-                await workflow.wait(timedelta(seconds=2 * retry_count))
+                # Wait before retry (exponential backoff)
+                await workflow.sleep(timedelta(seconds=2 * retry_count))
         
         return None
     
