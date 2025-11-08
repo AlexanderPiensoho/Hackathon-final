@@ -81,11 +81,11 @@ export default function Dashboard() {
     toast.info("Keyboard Shortcuts", {
       description: (
         <div className="text-sm space-y-1 mt-2">
-          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">1-4</kbd> Switch tabs</div>
-          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">Cmd/Ctrl+N</kbd> New shipment</div>
-          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">Cmd/Ctrl+F</kbd> Toggle fast-forward</div>
-          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">Cmd/Ctrl+T</kbd> Open Temporal UI</div>
-          <div><kbd className="px-2 py-1 bg-gray-100 rounded text-xs">?</kbd> Show shortcuts</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">1-4</kbd> Switch tabs</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">Cmd/Ctrl+N</kbd> New shipment</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">Cmd/Ctrl+F</kbd> Toggle fast-forward</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">Cmd/Ctrl+T</kbd> Open Temporal UI</div>
+          <div><kbd className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded text-xs">?</kbd> Show shortcuts</div>
         </div>
       ),
       duration: 10000,
@@ -296,18 +296,18 @@ export default function Dashboard() {
 
       {/* Fast Forward Mode Banner */}
       {fastForwardMode && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
           <div className="flex items-center gap-2">
-            <Zap className="h-5 w-5 text-yellow-600 animate-pulse" />
+            <Zap className="h-5 w-5 text-yellow-600 dark:text-yellow-400 animate-pulse" />
             <div className="flex-1">
-              <p className="text-sm font-medium text-yellow-900">
+              <p className="text-sm font-medium text-yellow-900 dark:text-yellow-200">
                 Fast Forward Mode Active
               </p>
-              <p className="text-xs text-yellow-700 mt-1">
+              <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-1">
                 New shipments will complete activities in ~10% of normal time for quick demo testing
               </p>
             </div>
-            <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-300">
+            <Badge variant="outline" className="bg-yellow-100 dark:bg-yellow-800/30 text-yellow-800 dark:text-yellow-200 border-yellow-300 dark:border-yellow-700">
               Demo Mode
             </Badge>
           </div>
@@ -352,19 +352,19 @@ export default function Dashboard() {
           <TabsList>
             <TabsTrigger value="all">
               All Shipments
-              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 rounded">1</kbd>
+              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 rounded">1</kbd>
             </TabsTrigger>
             <TabsTrigger value="in_transit">
               In Transit
-              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 rounded">2</kbd>
+              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 rounded">2</kbd>
             </TabsTrigger>
             <TabsTrigger value="issues">
               Issues
-              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 rounded">3</kbd>
+              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 rounded">3</kbd>
             </TabsTrigger>
             <TabsTrigger value="delivered">
               Delivered
-              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 rounded">4</kbd>
+              <kbd className="ml-2 hidden md:inline-block px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 rounded">4</kbd>
             </TabsTrigger>
           </TabsList>
 

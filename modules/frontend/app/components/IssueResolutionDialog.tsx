@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { AlertCircle, Clock, DollarSign } from "lucide-react";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
@@ -34,19 +34,34 @@ export function IssueResolutionDialog({
 }: IssueResolutionDialogProps) {
   const [selectedOption, setSelectedOption] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [timeRemaining, setTimeRemaining] = useState<number>(0);
+  const [timeRemaining, setTimeRemaining] = useState<number>(escalationTimeMinutes * 60 * 1000);
+  const dialogOpenTime = useRef<number | null>(null);
 
-  // Calculate time remaining until escalation
+  // Initialize timer when dialog opens
   useEffect(() => {
-    if (!issue || !open) return;
+    if (!issue || !open) {
+      dialogOpenTime.current = null;
+      return;
+    }
 
-    const createdAt = new Date(issue.created_at).getTime();
-    const escalationTime = createdAt + escalationTimeMinutes * 60 * 1000;
+    // Set the dialog open time when it opens
+    if (!dialogOpenTime.current) {
+      dialogOpenTime.current = Date.now();
+      // Reset timer to full time when dialog opens
+      setTimeRemaining(escalationTimeMinutes * 60 * 1000);
+    }
 
     const updateTimer = () => {
-      const now = Date.now();
-      const remaining = Math.max(0, escalationTime - now);
+      if (!dialogOpenTime.current) return;
+      
+      const elapsed = Date.now() - dialogOpenTime.current;
+      const remaining = Math.max(0, (escalationTimeMinutes * 60 * 1000) - elapsed);
       setTimeRemaining(remaining);
+      
+      // Auto-close if timer runs out
+      if (remaining === 0) {
+        console.log("Timer expired, issue will be escalated");
+      }
     };
 
     updateTimer();
@@ -54,6 +69,14 @@ export function IssueResolutionDialog({
 
     return () => clearInterval(interval);
   }, [issue, open, escalationTimeMinutes]);
+
+  // Reset dialog state when closed
+  useEffect(() => {
+    if (!open) {
+      setSelectedOption("");
+      dialogOpenTime.current = null;
+    }
+  }, [open]);
 
   const handleSubmit = async () => {
     if (!selectedOption) return;
@@ -71,20 +94,6 @@ export function IssueResolutionDialog({
     }
   };
 
-  const handleAcceptOption = async (optionId: string) => {
-    setSelectedOption(optionId);
-    setIsSubmitting(true);
-    try {
-      await onResolve(optionId);
-      onOpenChange(false);
-      setSelectedOption("");
-    } catch (error) {
-      console.error("Failed to resolve issue:", error);
-      // Error handling could be improved with toast notifications
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const formatTime = (milliseconds: number) => {
     const totalSeconds = Math.floor(milliseconds / 1000);
@@ -110,7 +119,7 @@ export function IssueResolutionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="sm:max-w-[90vw] md:max-w-[80vw] lg:max-w-3xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-red-600" />
@@ -121,7 +130,7 @@ export function IssueResolutionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="space-y-6 overflow-y-auto flex-1 px-1">
           {/* Timer Alert */}
           <Alert
             variant={isCritical ? "destructive" : "default"}
@@ -136,14 +145,17 @@ export function IssueResolutionDialog({
                   Time remaining: {formatTime(timeRemaining)}
                 </span>
                 {timeRemaining === 0 && (
-                  <span className="text-sm">Issue has been escalated</span>
+                  <span className="text-sm text-red-600 font-semibold">
+                    Issue has been escalated
+                  </span>
                 )}
               </div>
               <Progress
                 value={progressPercentage}
                 className={cn(
                   "mt-2 h-2",
-                  isCritical && "bg-red-200"
+                  isCritical && "[&>div]:bg-red-500",
+                  isUrgent && !isCritical && "[&>div]:bg-orange-500"
                 )}
               />
             </AlertDescription>
@@ -182,66 +194,55 @@ export function IssueResolutionDialog({
                       "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
                   )}
                 >
-                  <div className="flex items-start gap-4 p-4">
-                    <RadioGroup
-                      value={selectedOption}
-                      onValueChange={setSelectedOption}
-                      className="flex-1"
+                  <RadioGroup
+                    value={selectedOption}
+                    onValueChange={setSelectedOption}
+                  >
+                    <div 
+                      className="flex items-start gap-4 p-4 cursor-pointer"
+                      onClick={() => setSelectedOption(option.id)}
                     >
-                      <div className="flex items-start gap-4 flex-1">
-                        <RadioGroupItem
-                          value={option.id}
-                          id={option.id}
-                          className="mt-1"
-                        />
-                        <div className="flex-1 space-y-2">
-                          <Label
-                            htmlFor={option.id}
-                            className="cursor-pointer text-base font-semibold"
-                          >
-                            {option.title}
-                          </Label>
-                          <p className="text-sm text-gray-600">
-                            {option.description}
-                          </p>
-                          <div className="flex gap-4 text-sm">
-                            {option.cost !== undefined && option.cost !== null && (
-                              <div className="flex items-center gap-1 text-gray-700">
-                                <DollarSign className="h-4 w-4" />
-                                <span className="font-medium">
-                                  ${option.cost.toLocaleString()}
-                                </span>
-                              </div>
-                            )}
-                            {option.estimated_time && (
-                              <div className="flex items-center gap-1 text-gray-700">
-                                <Clock className="h-4 w-4" />
-                                <span>{option.estimated_time}</span>
-                              </div>
-                            )}
-                          </div>
+                      <RadioGroupItem
+                        value={option.id}
+                        id={option.id}
+                        className="mt-1"
+                      />
+                      <div className="flex-1 space-y-2">
+                        <Label
+                          htmlFor={option.id}
+                          className="cursor-pointer text-base font-semibold"
+                        >
+                          {option.title}
+                        </Label>
+                        <p className="text-sm text-gray-600">
+                          {option.description}
+                        </p>
+                        <div className="flex gap-4 text-sm">
+                          {option.cost !== undefined && option.cost !== null && (
+                            <div className="flex items-center gap-1 text-gray-700">
+                              <DollarSign className="h-4 w-4" />
+                              <span className="font-medium">
+                                ${option.cost.toLocaleString()}
+                              </span>
+                            </div>
+                          )}
+                          {option.estimated_time && (
+                            <div className="flex items-center gap-1 text-gray-700">
+                              <Clock className="h-4 w-4" />
+                              <span>{option.estimated_time}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </RadioGroup>
-                    <Button
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleAcceptOption(option.id);
-                      }}
-                      disabled={isSubmitting || timeRemaining === 0}
-                      className="bg-green-600 hover:bg-green-700 text-white"
-                    >
-                      {isSubmitting && selectedOption === option.id ? "Accepting..." : "Accept"}
-                    </Button>
-                  </div>
+                    </div>
+                  </RadioGroup>
                 </Card>
               ))}
             </div>
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex-shrink-0 border-t pt-4">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}

@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
-import { ArrowLeft, MapPin, Package } from "lucide-react";
+import { ArrowLeft, MapPin, Package, AlertCircle } from "lucide-react";
 import { api } from "../lib/api";
 import { useSSE } from "../hooks/useSSE";
 import type { Shipment, Issue, Event, WorkflowStatus } from "../types";
@@ -12,7 +12,6 @@ import { Badge } from "../components/ui/badge";
 import { Skeleton } from "../components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { ShipmentTimeline } from "../components/ShipmentTimeline";
-import { EventStream } from "../components/EventStream";
 import { IssueResolutionDialog } from "../components/IssueResolutionDialog";
 import { WorkflowStatusCard } from "../components/WorkflowStatusCard";
 import { cn } from "../lib/utils";
@@ -24,6 +23,7 @@ export default function ShipmentDetail() {
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [workflowStatus, setWorkflowStatus] = useState<WorkflowStatus | undefined>(undefined);
+  const [hasShownDialog, setHasShownDialog] = useState(false);
 
   // Fetch shipment data
   const {
@@ -120,13 +120,22 @@ export default function ShipmentDetail() {
     enabled: !!id && !!shipment?.has_issues,
   });
 
-  // Open dialog when there are pending issues
+  // Open dialog immediately when there are pending issues (only once)
   useEffect(() => {
-    if (issuesData && issuesData.length > 0 && !selectedIssue) {
+    if (issuesData && issuesData.length > 0 && !hasShownDialog) {
+      setSelectedIssue(issuesData[0]);
+      setDialogOpen(true);
+      setHasShownDialog(true);
+    }
+  }, [issuesData, hasShownDialog]);
+
+  // Handle manual issue resolution button click
+  const handleOpenIssueDialog = () => {
+    if (issuesData && issuesData.length > 0) {
       setSelectedIssue(issuesData[0]);
       setDialogOpen(true);
     }
-  }, [issuesData, selectedIssue]);
+  };
 
   const handleResolveIssue = async (selectedOption: string) => {
     if (!selectedIssue) return;
@@ -160,17 +169,17 @@ export default function ShipmentDetail() {
 
   const getStatusBadgeColor = (status: string) => {
     const colorMap: Record<string, string> = {
-      in_transit: "bg-blue-100 text-blue-800",
-      customs: "bg-orange-100 text-orange-800",
-      delivered: "bg-green-100 text-green-800",
-      delayed: "bg-red-100 text-red-800",
+      in_transit: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+      customs: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
+      delivered: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+      delayed: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
     };
-    return colorMap[status] || "bg-gray-100 text-gray-800";
+    return colorMap[status] || "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200";
   };
 
   if (shipmentLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
         <div className="mx-auto max-w-7xl space-y-6">
           <Skeleton className="h-10 w-64" />
           <Skeleton className="h-96 w-full" />
@@ -182,7 +191,7 @@ export default function ShipmentDetail() {
 
   if (shipmentError || !shipment) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
         <div className="mx-auto max-w-7xl">
           <Alert variant="destructive">
             <AlertTitle>Error</AlertTitle>
@@ -198,7 +207,7 @@ export default function ShipmentDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-8">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* Header with Back Button */}
         <div>
@@ -214,10 +223,10 @@ export default function ShipmentDetail() {
 
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
                 Shipment Details
               </h1>
-              <p className="mt-2 text-lg text-gray-600">
+              <p className="mt-2 text-lg text-gray-600 dark:text-gray-400">
                 Tracking: <span className="font-medium">{shipment.tracking_number}</span>
               </p>
             </div>
@@ -233,13 +242,45 @@ export default function ShipmentDetail() {
                 ).join(" ")}
               </Badge>
               {shipment.has_issues && (
-                <Badge variant="destructive" className="text-sm px-4 py-1">
-                  ⚠️ Has Issues
-                </Badge>
+                <div className="flex flex-col gap-2">
+                  <Badge variant="destructive" className="text-sm px-4 py-1">
+                    ⚠️ Has Issues
+                  </Badge>
+                  {issuesData && issuesData.length > 0 && (
+                    <Button
+                      onClick={handleOpenIssueDialog}
+                      variant="destructive"
+                      size="sm"
+                      className="flex items-center gap-1"
+                    >
+                      <AlertCircle className="h-4 w-4" />
+                      Resolve Issue
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           </div>
         </div>
+
+        {/* Alert for pending issues with resolve button */}
+        {issuesData && issuesData.length > 0 && !dialogOpen && (
+          <Alert variant="destructive" className="border-red-200 bg-red-50">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Urgent: Issue Requires Resolution</AlertTitle>
+            <AlertDescription className="mt-2 flex items-center justify-between">
+              <span>There are {issuesData.length} pending issue(s) that require immediate attention.</span>
+              <Button
+                onClick={handleOpenIssueDialog}
+                variant="destructive"
+                size="sm"
+                className="ml-4"
+              >
+                Resolve Now
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Workflow Status - Show if there's an active workflow */}
         {workflowStatus && (
@@ -266,19 +307,19 @@ export default function ShipmentDetail() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100">
-                <MapPin className="h-6 w-6 text-blue-600" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900">
+                <MapPin className="h-6 w-6 text-blue-600 dark:text-blue-400" />
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
                   Current Location
                 </p>
-                <p className="text-xl font-semibold text-gray-900">
+                <p className="text-xl font-semibold text-gray-900 dark:text-gray-100">
                   {shipment.current_location}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-sm font-medium text-gray-500">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
                   Customs Status
                 </p>
                 <Badge variant="outline" className="mt-1">
@@ -302,18 +343,18 @@ export default function ShipmentDetail() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
-                <p className="text-sm font-medium text-gray-500">Name</p>
-                <p className="text-base text-gray-900">{shipment.supplier.name}</p>
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Name</p>
+                <p className="text-base text-gray-900 dark:text-gray-100">{shipment.supplier.name}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Location</p>
-                <p className="text-base text-gray-900">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Location</p>
+                <p className="text-base text-gray-900 dark:text-gray-100">
                   {shipment.supplier.location}
                 </p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Contact</p>
-                <p className="text-base text-gray-900">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Contact</p>
+                <p className="text-base text-gray-900 dark:text-gray-100">
                   {shipment.supplier.contact}
                 </p>
               </div>
@@ -329,29 +370,29 @@ export default function ShipmentDetail() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
-                <p className="text-sm font-medium text-gray-500">Country</p>
-                <p className="text-base text-gray-900">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Country</p>
+                <p className="text-base text-gray-900 dark:text-gray-100">
                   {shipment.destination.country}
                 </p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">City</p>
-                <p className="text-base text-gray-900">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">City</p>
+                <p className="text-base text-gray-900 dark:text-gray-100">
                   {shipment.destination.city}
                 </p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Address</p>
-                <p className="text-base text-gray-900">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Address</p>
+                <p className="text-base text-gray-900 dark:text-gray-100">
                   {shipment.destination.address}
                 </p>
               </div>
               {shipment.estimated_delivery && (
                 <div>
-                  <p className="text-sm font-medium text-gray-500">
+                  <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
                     Estimated Delivery
                   </p>
-                  <p className="text-base text-gray-900">
+                  <p className="text-base text-gray-900 dark:text-gray-100">
                     {new Date(shipment.estimated_delivery).toLocaleDateString(
                       "en-US",
                       {
@@ -368,18 +409,6 @@ export default function ShipmentDetail() {
           </Card>
         </div>
 
-        {/* Event Stream */}
-        <EventStream
-          shipmentId={id!}
-          onNewEvent={(event) => {
-            console.log("New event received:", event);
-            // Optionally refetch shipment data on certain events
-            if (event.event_type === "status_change") {
-              refetchShipment();
-            }
-          }}
-        />
-
         {/* Issue Resolution Dialog */}
         {selectedIssue && (
           <IssueResolutionDialog
@@ -387,7 +416,7 @@ export default function ShipmentDetail() {
             open={dialogOpen}
             onOpenChange={setDialogOpen}
             onResolve={handleResolveIssue}
-            escalationTimeMinutes={30}
+            escalationTimeMinutes={1}  // 1 minute timeout for tech demo
           />
         )}
       </div>
