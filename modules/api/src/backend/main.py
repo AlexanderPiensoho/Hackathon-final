@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI):
         temporal_config = TemporalConfig(
             host=f"{temporal_host}:{temporal_port}",
             namespace=conf.env.parse(conf.EnvVarSpec(id="TEMPORAL_NAMESPACE", default="default")),
-            task_queue=conf.env.parse(conf.EnvVarSpec(id="TEMPORAL_TASK_QUEUE", default="main-task-queue")),
+            task_queue=conf.env.parse(conf.EnvVarSpec(id="TEMPORAL_TASK_QUEUE", default="shipment-tracking")),
         )
         
         temporal_client = TemporalClient(temporal_config)
