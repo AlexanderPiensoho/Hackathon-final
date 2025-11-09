@@ -334,7 +334,7 @@ async def get_shipment_events_sse(shipment_id: UUID):
                 "customs_status": shipment.customs_status,
                 "current_location": shipment.current_location,
                 "has_issues": shipment.has_issues,
-                "timeline": shipment.timeline,
+                "timeline": [event.model_dump() if hasattr(event, 'model_dump') else event for event in shipment.timeline],
                 "estimated_delivery": shipment.estimated_delivery.isoformat() if shipment.estimated_delivery else None,
             }
             yield {
