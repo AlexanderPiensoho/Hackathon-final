@@ -12,6 +12,7 @@ tools:
           id: couchbase
           restart:
             policy: on-failure
+          cmd: ["/bin/sh", "-c", "(/opt/couchbase/init/init-couchbase.sh &) && /entrypoint.sh couchbase-server"]
           services:
             - id: couchbase
               ports:
@@ -25,4 +26,6 @@ tools:
           mounts:
             - path: /opt/couchbase/var
               source: {type: volume, scope: project, id: couchbase-data}
+            - path: /opt/couchbase/init
+              source: {type: host, path: ./}
           create: when-missing
