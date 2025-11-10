@@ -12,7 +12,19 @@ if [ -f /etc/os-release ]; then
   elif [ "$DISTRO" = "Ubuntu" ] || [ "$DISTRO" = "Debian" ]; then
     apt-get update -qq
     apt-get install -qq -y wget
-    wget -q https://github.com/watchexec/watchexec/releases/download/v2.3.2/watchexec-2.3.2-aarch64-unknown-linux-musl.deb -O /tmp/watchexec.deb
+    
+    # Detect system architecture
+    ARCH=$(dpkg --print-architecture)
+    if [ "$ARCH" = "arm64" ]; then
+      WATCHEXEC_ARCH="aarch64"
+    elif [ "$ARCH" = "amd64" ]; then
+      WATCHEXEC_ARCH="x86_64"
+    else
+      echo "Unsupported architecture: $ARCH"
+      exit 1
+    fi
+    
+    wget -q https://github.com/watchexec/watchexec/releases/download/v2.3.2/watchexec-2.3.2-${WATCHEXEC_ARCH}-unknown-linux-musl.deb -O /tmp/watchexec.deb
     dpkg -i /tmp/watchexec.deb
     rm /tmp/watchexec.deb
   fi
@@ -21,4 +33,3 @@ if [ -f /etc/os-release ]; then
 else
   exec $CMD
 fi
-

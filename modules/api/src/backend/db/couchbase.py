@@ -4,6 +4,7 @@ Couchbase repository layer for shipments, issues, and events.
 
 import os
 import time
+import requests
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
@@ -18,6 +19,45 @@ from backend.models.event import Event
 from backend.utils.log import get_logger
 
 logger = get_logger(__name__)
+
+
+def wait_for_couchbase_ready(host: str, username: str, password: str, max_retries: int = 10, retry_delay: int = 2) -> bool:
+    """
+    Wait for Couchbase to be ready by checking the REST API health endpoint.
+    
+    Args:
+        host: Couchbase hostname (without protocol or port)
+        username: Admin username
+        password: Admin password
+        max_retries: Maximum number of retry attempts
+        retry_delay: Base delay between retries in seconds
+        
+    Returns:
+        True if Couchbase is ready, False otherwise
+    """
+    rest_url = f"http://{host}:8091/pools/default"
+    
+    for attempt in range(max_retries):
+        try:
+            logger.info(f"Checking Couchbase health at {rest_url} (attempt {attempt + 1}/{max_retries})")
+            response = requests.get(rest_url, auth=(username, password), timeout=5)
+            
+            if response.status_code == 200:
+                logger.info("Couchbase is ready and responding")
+                return True
+            else:
+                logger.warning(f"Couchbase returned status {response.status_code}")
+                
+        except requests.exceptions.RequestException as e:
+            logger.warning(f"Couchbase health check failed: {e}")
+        
+        if attempt < max_retries - 1:
+            wait_time = retry_delay * (2 ** attempt)  # Exponential backoff
+            logger.info(f"Waiting {wait_time} seconds before retry...")
+            time.sleep(wait_time)
+    
+    logger.error(f"Couchbase not ready after {max_retries} attempts")
+    return False
 
 
 class CouchbaseConnection:
@@ -45,7 +85,12 @@ class CouchbaseConnection:
         username = os.getenv("COUCHBASE_USERNAME", "Administrator")
         password = os.getenv("COUCHBASE_PASSWORD", "password")
         
-        # Retry configuration
+        # First, wait for Couchbase to be ready via REST API health check
+        logger.info("Waiting for Couchbase to be ready...")
+        if not wait_for_couchbase_ready(host, username, password, max_retries=10, retry_delay=2):
+            raise ConnectionError("Couchbase is not ready after health checks")
+        
+        # Retry configuration for SDK connection
         max_retries = 5
         retry_delay = 2  # seconds
         

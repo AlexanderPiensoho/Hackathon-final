@@ -475,7 +475,8 @@ async def customs_processing(shipment_id: str) -> Dict[str, Any]:
                 import os
                 
                 # Get Temporal client connection info from environment
-                temporal_host = os.getenv("TEMPORAL_HOST", "localhost:7233")
+                # Use 'temporal:7233' as default for containerized environment
+                temporal_host = os.getenv("TEMPORAL_HOST", "temporal:7233")
                 temporal_namespace = os.getenv("TEMPORAL_NAMESPACE", "default")
                 temporal_task_queue = os.getenv("TEMPORAL_TASK_QUEUE", "shipment-tracking")
                 
@@ -696,18 +697,8 @@ async def emit_workflow_status(
         )
         created_event = event_repo.create_event(event)
         
-        # Broadcast via SSE
-        await broadcaster.broadcast_shipment_event(
-            str(created_event.shipment_id),
-            {
-                "id": str(created_event.id),
-                "shipment_id": str(created_event.shipment_id),
-                "event_type": created_event.event_type,
-                "description": created_event.description,
-                "timestamp": created_event.timestamp.isoformat(),
-                "metadata": created_event.event_metadata
-            }
-        )
+        # Note: EventBroadcaster automatically polls and broadcasts new events
+        # No need to manually broadcast here
         
         logger.info(f"Workflow status emitted successfully for shipment {shipment_id}")
         
@@ -828,25 +819,15 @@ async def create_human_intervention_issue(
         )
         created_event = event_repo.create_event(event)
         
-        # Broadcast via SSE
-        await broadcaster.broadcast_shipment_event(
-            shipment_id,
-            {
-                "id": str(created_event.id),
-                "shipment_id": shipment_id,
-                "event_type": created_event.event_type,
-                "description": created_event.description,
-                "timestamp": created_event.timestamp.isoformat(),
-                "metadata": created_event.event_metadata
-            }
-        )
+        # Note: EventBroadcaster automatically polls and broadcasts new events
+        # No need to manually broadcast here
         
         # Start the issue resolution workflow
         try:
             from temporalio.client import Client
             import os
             
-            temporal_host = os.getenv("TEMPORAL_HOST", "localhost:7233")
+            temporal_host = os.getenv("TEMPORAL_HOST", "temporal:7233")
             temporal_namespace = os.getenv("TEMPORAL_NAMESPACE", "default")
             temporal_task_queue = os.getenv("TEMPORAL_TASK_QUEUE", "shipment-tracking")
             

@@ -50,7 +50,7 @@ tools:
             - { name: TEMPORAL_HOST, value: temporal }
             - { name: TEMPORAL_PORT, value: 7233 }
             - { name: TEMPORAL_NAMESPACE, value: default }
-            - { name: TEMPORAL_TASK_QUEUE, value: main-task-queue }
+            - { name: TEMPORAL_TASK_QUEUE, value: shipment-tracking }
 
             # Workflow configuration
             - { name: FAST_FORWARD_MODE, value: 'true' }

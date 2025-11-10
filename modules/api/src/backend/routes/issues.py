@@ -154,8 +154,8 @@ async def resolve_issue(issue_id: UUID, request: Request, resolve_request: Resol
                 handle = temporal_client.get_workflow_handle(resolution_workflow_id)
                 await handle.signal(
                     "submit_resolution",
-                    option_id=resolve_request.selected_option,
-                    notes=None
+                    resolve_request.selected_option,  # option_id as positional argument
+                    None  # notes as positional argument
                 )
                 
                 logger.info(
@@ -170,7 +170,7 @@ async def resolve_issue(issue_id: UUID, request: Request, resolve_request: Resol
                 try:
                     shipment_workflow_id = f"shipment-{issue.shipment_id}"
                     shipment_handle = temporal_client.get_workflow_handle(shipment_workflow_id)
-                    await shipment_handle.signal("resume_workflow", issue_resolved=True)
+                    await shipment_handle.signal("resume_workflow", True)  # issue_resolved as positional argument
                     logger.info(f"Sent fallback resume signal to shipment workflow {shipment_workflow_id}")
                 except Exception as e2:
                     logger.error(f"Failed to signal shipment workflow as fallback: {e2}")
